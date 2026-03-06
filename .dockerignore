@@ -1,0 +1,37 @@
+# Dependencies
+node_modules
+npm-debug.log
+
+# Build artifacts
+dist
+.mastra/output
+build
+
+# Environment and Secrets
+.env
+.env.production
+.env.local
+.secret*
+*.pem
+
+# Git and Version Control
+.git
+.gitignore
+
+# IDEs and System Files
+.vscode
+.idea
+.DS_Store
+*.swp
+
+# Docker files
+Dockerfile
+.dockerignore
+
+# Tests and Documentation
+tests/
+coverage/
+*.md
+docs/
+.claude/
+.cursor/

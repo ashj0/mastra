@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mastra-app
+  namespace: fintalkr
+  labels:
+    app: mastra
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: mastra
+  template:
+    metadata:
+      labels:
+        app: mastra
+    spec:
+      containers:
+      - name: mastra
+        image: fintlkrdevcr.azurecr.io/fliq/mastra:1.1.0-dev
+        imagePullPolicy: Always
+        command: ["node", "/app/.mastra/output/index.mjs"]
+        ports:
+        - containerPort: 4111 # Default Mastra port
+        env:
+        # This is the magic variable Mastra uses for its internal LibSQL client
+        #- name: DB_URL
+        #  value: "file:/tmp/mastra.db"
+        # Optional: Some versions of Mastra also look for this
+        #- name: MASTRA_DB_URL
+        #  value: "file:/tmp/mastra.db"
+        #- name: OPENAI_API_KEY
+        #  valueFrom:
+        #    secretKeyRef:
+        #      name: mastra-ai-credentials
+        #      key: openai-key
+---

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mastra-service
+  namespace: fintalkr
+spec:
+  type: ClusterIP # Default; ensures internal-only access
+  selector:
+    app: mastra # Matches the label in the Deployment
+  ports:
+    - name: http
+      protocol: TCP
+      port: 4111       # The port other pods will use to reach this service
+      targetPort: 4111 # The port the Mastra container is listening on
+
+
+
+      kubectl port-forward service/mastra-service 4111:4111 -n fintalkr

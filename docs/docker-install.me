@@ -1,0 +1,56 @@
+az aks get-credentials --resource-group ftkr-ae-dev-fintalkr-infra-rg --name fintlkr-dev-aks
+
+kubectl create secret generic mastra-ai-credentials  --from-literal=openai-key='fb2699902c32472da72d5d393ec6fc5d'  -n fintalkr
+
+az acr login --name fintlkrdevcr
+
+docker build -t fintlkrdevcr.azurecr.io/fliq/mastra:1.1.0-dev .
+
+docker push fintlkrdevcr.azurecr.io/fliq/mastra:1.1.0-dev
+
+
+kubectl apply -f ./deploy/mastra-deployment.yaml -n fintalkr
+
+
+
+kubectl scale Deployment mastra-app --replicas=0 -n fintalkr
+kubectl scale Deployment mastra-app --replicas=2 -n fintalkr
+
+
+-----------------------------
+
+
+body = @{
+     messages = @(
+         @{
+             role    = "user"
+             content = "Ingest this URL: https://en.wikipedia.org/wiki/Financial_statement"
+         }
+     )
+ }
+
+
+ Invoke-RestMethod -Uri "http://localhost:4112/api/agents/rag-agent/generate" `
+                  -Method Post `
+                  -ContentType "application/json" `
+                  -Body ($body | ConvertTo-Json)
+
+-----------------------------------
+
+$params = @{
+    Uri         = "http://localhost:4112/api/agents/ragAgent/generate"
+    Method      = "Post"
+    ContentType = "application/json"
+    Body        = @{
+        messages = @(
+            @{ role = "user"; content = "What does a financial statement contain?" }
+        )
+    } | ConvertTo-Json
+}
+
+Invoke-RestMethod @params
+
+
+kubectl port-forward service/mastra-service 4111:4111 -n fintalkr
+
+kubectl port-forward service/fintalkr-dev-qdrant 6333:6333 -n fintalkr
