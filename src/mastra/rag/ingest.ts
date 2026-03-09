@@ -50,7 +50,12 @@ export async function ingestText(
   await ensureIndex();
   const doc = MDocument.fromText(text, metadata);
   const chunks = await doc.chunk({ strategy: 'recursive', maxSize: 512, overlap: 64 });
-  await embedAndUpsert(chunks.map((c) => ({ text: c.text, metadata: { ...metadata, ...c.metadata } })));
+  await embedAndUpsert(
+    chunks.map((c) => ({
+      text: c.text,
+      metadata: finalizeChunkMetadata(metadata, c.metadata),
+    })),
+  );
 }
 
 /** Ingest a web page by URL — fetches HTML and strips to readable text */
@@ -62,15 +67,20 @@ export async function ingestWebPage(
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
   const html = await res.text();
-  // Strip HTML tags to plain text, then chunk recursively
-  const text = html.replace(/<script[\s\S]*?<\/script>/gi, '')
+  const text = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
     .replace(/<style[\s\S]*?<\/style>/gi, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s{2,}/g, ' ')
     .trim();
   const doc = MDocument.fromText(text, { source: url, type: 'html', ...metadata });
   const chunks = await doc.chunk({ strategy: 'recursive', maxSize: 512, overlap: 64 });
-  await embedAndUpsert(chunks.map((c) => ({ text: c.text, metadata: { source: url, ...metadata, ...c.metadata } })));
+  await embedAndUpsert(
+    chunks.map((c) => ({
+      text: c.text,
+      metadata: finalizeChunkMetadata({ source: url, ...metadata }, c.metadata),
+    })),
+  );
 }
 
 /** Ingest a PDF from a URL */
@@ -85,7 +95,12 @@ export async function ingestPDF(
   const { text } = await pdf(buffer);
   const doc = MDocument.fromText(text, { source: url, type: 'pdf', ...metadata });
   const chunks = await doc.chunk({ strategy: 'recursive', maxSize: 512, overlap: 64 });
-  await embedAndUpsert(chunks.map((c) => ({ text: c.text, metadata: { source: url, type: 'pdf', ...metadata, ...c.metadata } })));
+  await embedAndUpsert(
+    chunks.map((c) => ({
+      text: c.text,
+      metadata: finalizeChunkMetadata({ source: url, type: 'pdf', ...metadata }, c.metadata),
+    })),
+  );
 }
 
 /** Ingest CSV financial data — each row becomes a searchable chunk */
@@ -96,5 +111,26 @@ export async function ingestCSV(
   await ensureIndex();
   const doc = MDocument.fromText(csvText, { type: 'csv', ...metadata });
   const chunks = await doc.chunk({ strategy: 'character', maxSize: 1024, overlap: 128 });
-  await embedAndUpsert(chunks.map((c) => ({ text: c.text, metadata: { type: 'csv', ...metadata, ...c.metadata } })));
+  await embedAndUpsert(
+    chunks.map((c) => ({
+      text: c.text,
+      metadata: finalizeChunkMetadata({ type: 'csv', ...metadata }, c.metadata),
+    })),
+  );
+}
+
+function finalizeChunkMetadata(
+  baseMetadata: Record<string, any>,
+  chunkMetadata: Record<string, any> = {},
+): Record<string, any> {
+  const merged = { ...baseMetadata, ...chunkMetadata };
+  const owner = baseMetadata.createdBy ?? merged.createdBy;
+  if (!owner) {
+    throw new Error('Missing createdBy metadata on chunk');
+  }
+  const result: Record<string, any> = { ...merged, createdBy: owner };
+  if (baseMetadata.transactionId) {
+    result.transactionId = baseMetadata.transactionId;
+  }
+  return result;
 }
