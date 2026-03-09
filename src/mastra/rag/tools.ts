@@ -1,5 +1,5 @@
 import { createTool } from '@mastra/core/tools';
-import { createVectorQueryTool } from '@mastra/rag';
+import { createVectorQueryTool, createGraphRAGTool } from '@mastra/rag';
 import { azureEmbeddings, qdrantStore } from '../memory';
 import { INDEX_NAME } from './ingest';
 import { getRequestOwnerId, mergeFilterWithOwner } from './ownership';
@@ -32,5 +32,35 @@ export const ragQueryTool = createTool({
     context?.requestContext?.set('filter', mergedFilter);
 
     return baseVectorQueryTool.execute(inputData, context);
+  },
+});
+const baseGraphRagTool = createGraphRAGTool({
+  id: 'graph-rag-query',
+  description:
+    'Explore related knowledge with graph-based retrieval when you need to capture relationships that span multiple documents.',
+  indexName: INDEX_NAME,
+  model: azureEmbeddings,
+  vectorStore: qdrantStore,
+  includeSources: true,
+  enableFilter: true,
+});
+
+export const graphRagTool = createTool({
+  id: baseGraphRagTool.id,
+  description: baseGraphRagTool.description,
+  inputSchema: baseGraphRagTool.inputSchema,
+  outputSchema: baseGraphRagTool.outputSchema,
+  execute: async (inputData, context) => {
+    const ownerId = getRequestOwnerId(context);
+    if (!ownerId) {
+      throw new Error('Missing user identity (userId) in request context when querying ragAgent.');
+    }
+
+    const existingFilter = context?.requestContext?.get('filter') ?? inputData.filter;
+    const mergedFilter = mergeFilterWithOwner(existingFilter, ownerId);
+
+    context?.requestContext?.set('filter', mergedFilter);
+
+    return baseGraphRagTool.execute(inputData, context);
   },
 });

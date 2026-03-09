@@ -1,6 +1,6 @@
 import { Agent } from '@mastra/core/agent';
 import { azure, memory } from '../memory';
-import { ragQueryTool } from '../rag/tools';
+import { graphRagTool, ragQueryTool } from '../rag/tools';
 import { ingestTool } from '../rag/ingest-tool';
 
 export const ragAgent = new Agent({
@@ -11,6 +11,7 @@ export const ragAgent = new Agent({
 
     When answering questions:
     - ALWAYS use the rag-query tool first to search for relevant context before answering.
+    - When a question depends on linked information or relationships, use the graph-rag tool to explore related chunks before answering.
     - Base your answers on the retrieved context. Cite your sources when available.
     - If the knowledge base returns no relevant results, say so clearly and answer from general knowledge if appropriate.
 
@@ -25,6 +26,6 @@ export const ragAgent = new Agent({
     - CSV / financial data: type="csv" with the raw CSV content
   `,
   model: azure('gpt-4.1'),
-  tools: { ragQueryTool, ingestTool },
+  tools: { ragQueryTool, graphRagTool, ingestTool },
   memory,
 });
