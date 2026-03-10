@@ -1,7 +1,7 @@
 import { MDocument } from '@mastra/rag';
 import { embedMany } from 'ai';
-import pdf from 'pdf-parse';
 import { azureEmbeddings, qdrantStore } from '../memory';
+import { visionOcrPdfToMarkdown } from '../vision/vision-ocr';
 
 export const INDEX_NAME = process.env.QDRANT_COLLECTION ?? 'documents';
 const EMBEDDING_DIMENSION = 1536; // text-embedding-3-small default
@@ -91,9 +91,12 @@ export async function ingestPDF(
   await ensureIndex();
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to fetch PDF ${url}: ${res.status}`);
-  const buffer = Buffer.from(await res.arrayBuffer());
-  const { text } = await pdf(buffer);
-  const doc = MDocument.fromText(text, { source: url, type: 'pdf', ...metadata });
+  const arrayBuffer = await res.arrayBuffer();
+  const markdown = await visionOcrPdfToMarkdown(new Uint8Array(arrayBuffer));
+  if (!markdown.trim()) {
+    throw new Error(`Vision OCR returned no text for ${url}`);
+  }
+  const doc = MDocument.fromText(markdown, { source: url, type: 'pdf', ...metadata });
   const chunks = await doc.chunk({ strategy: 'recursive', maxSize: 512, overlap: 64 });
   await embedAndUpsert(
     chunks.map((c) => ({

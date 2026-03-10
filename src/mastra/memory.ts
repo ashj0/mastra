@@ -13,15 +13,17 @@ export const azure = createAzure({
   apiVersion: '2024-12-01-preview',
   fetch: async (url, options) => {
     const urlStr = String(url);
-    // Only rewrite if /v1/ is present (the SDK hardcodes this segment)
-    if (!urlStr.includes('/v1/')) {
-      return globalThis.fetch(urlStr, options as RequestInit);
-    }
-    // Extract deployment name from request body (model field for chat, or model for embeddings)
-    const body = options?.body ? JSON.parse(options.body as string) : {};
-    const deployment = body.model ?? 'gpt-4.1';
-    const fixedUrl = urlStr.replace('/v1/', `/${deployment}/`);
-    return globalThis.fetch(fixedUrl, options as RequestInit);
+    const bodyText =
+      options?.body && typeof options.body === 'string'
+        ? options.body
+        : options?.body && Buffer.isBuffer(options.body)
+        ? options.body.toString('utf8')
+        : undefined;
+    const body = bodyText ? JSON.parse(bodyText) : {};
+    const deployment = body.deployment ?? body.model ?? 'gpt-4.1';
+
+    const rewrittenUrl = urlStr.includes('/v1/') ? urlStr.replace('/v1/', `/${deployment}/`) : urlStr;
+    return globalThis.fetch(rewrittenUrl, options as RequestInit);
   },
 });
 

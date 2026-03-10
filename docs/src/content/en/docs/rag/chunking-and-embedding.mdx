@@ -77,6 +77,12 @@ Metadata extraction may use LLM calls, so ensure your API key is set.
 
 We go deeper into chunking strategies in our [`chunk()` reference documentation](/reference/rag/chunk).
 
+## Vision-powered PDF ingestion
+
+PDF ingestion now leverages a vision-capable agent (`vision-ocr-agent`) that reads each page as an image, transcribes it into Markdown, and preserves tables, charts, sections, and layout cues before chunking. The Markdown result flows through `MDocument` (the same chunking and embedding pipeline described above) so you can continue to filter and graph-search based on structured metadata.
+
+You can control the OCR quality and page coverage with environment overrides such as `VISION_OCR_SCALE` (image resolution multiplier) and `VISION_OCR_MAX_PAGES` (limits how many pages to render per document). This keeps the ingestion step deterministic while still benefitting from the accuracy of a multimodal LLM.
+
 ## Step 2: Embedding Generation
 
 Transform chunks into embeddings using your preferred provider. Mastra supports embedding models through the model router.

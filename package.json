@@ -24,7 +24,9 @@
     "ai": "^5.0.0",
     "openai": "^4.82.0",
     "pdf-parse": "^1.1.1",
-    "zod": "^3.25.0"
+    "pdfjs-dist": "^3.5.141",
+    "zod": "^3.25.0",
+    "@napi-rs/canvas": "^0.1.47"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",

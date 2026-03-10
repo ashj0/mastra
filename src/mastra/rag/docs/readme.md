@@ -3,7 +3,7 @@
 ## Construct the data payload as a PowerShell hashtable
 $body = @{
 requestContext = @{
-userId = "owner-123"
+userId = "owner-125"
 }
 messages = @(
 @{
@@ -56,3 +56,25 @@ limit = 5
 
 ## Execute the POST request
 Invoke-RestMethod -Uri $uri -Method Post -Headers $headers -Body $body
+
+
+
+## PDF
+
+$body = @{
+requestContext = @{
+userId = "owner-124"
+}
+messages = @(
+@{
+role = "user"
+content = 'Ingest this url: https://file-examples.com/wp-content/storage/2017/10/file-example_PDF_1MB.pdf"'
+}
+)
+}
+
+## Execute the POST request
+Invoke-RestMethod -Uri "http://localhost:4112/api/agents/rag-agent/generate" `
+                  -Method Post `
+-ContentType "application/json" `
+-Body ($body | ConvertTo-Json -Depth 5)
